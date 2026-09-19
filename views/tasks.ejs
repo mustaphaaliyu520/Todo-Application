@@ -1,0 +1,49 @@
+<%- include('partials/header') %>
+<div class="nav">
+  <span>Logged in as: <strong><%= user.username %></strong></span>
+  <a href="/logout" class="btn btn-secondary">Logout</a>
+</div>
+
+<h2>Create New Task</h2>
+<form action="/tasks" method="POST" style="display: flex; gap: 10px; margin-bottom: 30px;">
+  <input type="text" name="title" placeholder="What needs to be done?" required style="flex: 1;">
+  <button type="submit" class="btn">Add Task</button>
+</form>
+
+<h2>Your Tasks</h2>
+<div class="filters">
+  <a href="/tasks" class="<%= currentFilter === 'all' ? 'active' : '' %>">All</a>
+  <a href="/tasks?status=pending" class="<%= currentFilter === 'pending' ? 'active' : '' %>">Pending</a>
+  <a href="/tasks?status=completed" class="<%= currentFilter === 'completed' ? 'active' : '' %>">Completed</a>
+</div>
+
+<ul class="task-list">
+  <% if (tasks.length === 0) { %>
+    <p>No tasks found.</p>
+  <% } %>
+  <% tasks.forEach(task => { %>
+    <li class="task-item">
+      <span class="task-title <%= task.status === 'completed' ? 'completed' : '' %>">
+        <%= task.title %>
+      </span>
+      <div class="actions">
+        <% if (task.status === 'pending') { %>
+          <form action="/tasks/<%= task._id %>/status" method="POST">
+            <input type="hidden" name="status" value="completed">
+            <button type="submit" class="btn btn-success" style="padding: 4px 8px; font-size: 0.8rem;">Complete</button>
+          </form>
+        <% } else if (task.status === 'completed') { %>
+          <form action="/tasks/<%= task._id %>/status" method="POST">
+            <input type="hidden" name="status" value="pending">
+            <button type="submit" class="btn btn-secondary" style="padding: 4px 8px; font-size: 0.8rem;">Mark Pending</button>
+          </form>
+        <% } %>
+        
+        <form action="/tasks/<%= task._id %>/delete" method="POST">
+          <button type="submit" class="btn btn-danger" style="padding: 4px 8px; font-size: 0.8rem;">Delete</button>
+        </form>
+      </div>
+    </li>
+  <% }); %>
+</ul>
+<%- include('partials/footer') %>
