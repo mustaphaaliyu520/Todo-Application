@@ -94,22 +94,23 @@
     });
 
     document.getElementById('taskForm').addEventListener('submit', async (e) => {
-      e.preventDefault();
-      const title = document.getElementById('title').value;
-      const dueDate = document.getElementById('dueDate').value;
+        e.preventDefault();
+        const title = document.getElementById('title').value;
+        const dueDateInput = document.getElementById('dueDate').value;
+        const dueDate = new Date(dueDateInput).toISOString();
 
-      await fetch('/api/tasks', {
-        method: 'POST',
-        headers: {
-          'Content-Type': 'application/json',
-          Authorization: `Bearer ${token}`
-        },
-        body: JSON.stringify({ title, dueDate })
-      });
+            await fetch('/api/tasks', {
+                method: 'POST',
+                headers: {
+                'Content-Type': 'application/json',
+                Authorization: `Bearer ${token}`
+                },
+                body: JSON.stringify({ title, dueDate })
+            });
 
-      document.getElementById('title').value = '';
-      document.getElementById('dueDate').value = '';
-      loadTasks();
+        document.getElementById('title').value = '';
+        document.getElementById('dueDate').value = '';
+        loadTasks();
     });
 
     window.completeTask = async (id) => {
