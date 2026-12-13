@@ -1,18 +1,39 @@
-<%- include('partials/header') %>
-<h2>Login</h2>
-<% if (error) { %>
-  <div class="alert"><%= error %></div>
-<% } %>
-<form action="/login" method="POST">
-  <div class="form-group">
-    <label for="username">Username</label>
-    <input type="text" id="username" name="username" required>
-  </div>
-  <div class="form-group">
-    <label for="password">Password</label>
-    <input type="password" id="password" name="password" required>
-  </div>
-  <button type="submit" class="btn">Login</button>
-</form>
-<p style="margin-top: 15px;">Don't have an account? <a href="/register">Register here</a></p>
-<%- include('partials/footer') %>
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <title>Login - Todo App</title>
+  <link rel="stylesheet" href="/style.css" />
+</head>
+<body>
+  <h2>Login</h2>
+  <form id="loginForm">
+    <input type="text" id="identifier" placeholder="Email or Username" required />
+    <input type="password" id="password" placeholder="Password" required />
+    <button type="submit">Login</button>
+  </form>
+  <p id="error" style="color: red;"></p>
+  <p>Don't have an account? <a href="/register">Register</a></p>
+
+  <script>
+    document.getElementById('loginForm').addEventListener('submit', async (e) => {
+      e.preventDefault();
+      const res = await fetch('/api/auth/login', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          identifier: document.getElementById('identifier').value,
+          password: document.getElementById('password').value
+        })
+      });
+      const data = await res.json();
+      if (res.ok) {
+        localStorage.setItem('jwtToken', data.token);
+        window.location.href = '/';
+      } else {
+        document.getElementById('error').textContent = data.message;
+      }
+    });
+  </script>
+</body>
+</html>

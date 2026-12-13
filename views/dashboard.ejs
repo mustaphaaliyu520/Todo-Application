@@ -1,0 +1,138 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <title>Dashboard - Todo App</title>
+  <style>
+    body { font-family: sans-serif; max-width: 720px; margin: 2rem auto; padding: 0 1rem; }
+    .badge { padding: 2px 8px; border-radius: 4px; font-size: 0.8rem; font-weight: bold; }
+    .pending { background: #fef3c7; color: #92400e; }
+    .overdue { background: #fee2e2; color: #b91c1c; }
+    .completed { background: #dcfce7; color: #166534; }
+    #notifications { background: #eff6ff; border-left: 4px solid #2563eb; padding: 0.75rem; margin-bottom: 1rem; display: none; }
+    li { display: flex; justify-content: space-between; align-items: center; padding: 0.6rem 0; border-bottom: 1px solid #e5e7eb; }
+  </style>
+  <link rel="stylesheet" href="/style.css" />
+</head>
+<body>
+  <div style="display:flex; justify-content:space-between; align-items:center;">
+    <h2>My Tasks</h2>
+    <button id="logoutBtn">Logout</button>
+  </div>
+
+  <div id="notifications"></div>
+
+  <form id="taskForm" style="margin-bottom: 1.5rem; display: flex; gap: 0.5rem;">
+    <input type="text" id="title" placeholder="Task title..." required style="flex: 2;" />
+    <input type="datetime-local" id="dueDate" required style="flex: 1;" />
+    <button type="submit">Add Task</button>
+  </form>
+
+  <ul id="taskList" style="list-style: none; padding: 0;"></ul>
+
+  <script src="/socket.io/socket.io.js"></script>
+  <script>
+    const token = localStorage.getItem('jwtToken') || '<%= token %>';
+    if (!token) window.location.href = '/login';
+
+    const showNotice = (msg) => {
+      const box = document.getElementById('notifications');
+      box.style.display = 'block';
+      box.textContent = msg;
+    };
+
+    const loadTasks = async () => {
+      const res = await fetch('/api/tasks', {
+        headers: { Authorization: `Bearer ${token}` }
+      });
+      if (res.status === 401) {
+        localStorage.removeItem('jwtToken');
+        window.location.href = '/login';
+        return;
+      }
+      const tasks = await res.json();
+      const list = document.getElementById('taskList');
+      list.innerHTML = '';
+
+      tasks.forEach((task) => {
+        const li = document.createElement('li');
+        li.innerHTML = `
+          <div>
+            <strong>${task.title}</strong>
+            <span class="badge ${task.status}">${task.status.toUpperCase()}</span>
+            <div style="font-size: 0.85rem; color: #6b7280;">
+              Due: ${new Date(task.dueDate).toLocaleString()}
+            </div>
+          </div>
+          <div>
+            ${!task.completed ? `<button onclick="completeTask('${task._id}')">Complete</button>` : ''}
+            <button onclick="deleteTask('${task._id}')">Delete</button>
+          </div>
+        `;
+        list.appendChild(li);
+      });
+    };
+
+    // Initialize authenticated Socket.IO client
+    const socket = io({
+      auth: { token }
+    });
+
+    // Re-sync task states every time client connects or reconnects
+    socket.on('connect', () => {
+      loadTasks();
+    });
+
+    socket.on('task:overdue', (data) => {
+      showNotice(`Overdue Alert: "${data.title}" is now overdue!`);
+      loadTasks();
+    });
+
+    socket.on('task:completed', (data) => {
+      showNotice(`Completed: "${data.title}" marked as completed.`);
+      loadTasks();
+    });
+
+    document.getElementById('taskForm').addEventListener('submit', async (e) => {
+      e.preventDefault();
+      const title = document.getElementById('title').value;
+      const dueDate = document.getElementById('dueDate').value;
+
+      await fetch('/api/tasks', {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          Authorization: `Bearer ${token}`
+        },
+        body: JSON.stringify({ title, dueDate })
+      });
+
+      document.getElementById('title').value = '';
+      document.getElementById('dueDate').value = '';
+      loadTasks();
+    });
+
+    window.completeTask = async (id) => {
+      await fetch(`/api/tasks/${id}/complete`, {
+        method: 'PATCH',
+        headers: { Authorization: `Bearer ${token}` }
+      });
+    };
+
+    window.deleteTask = async (id) => {
+      await fetch(`/api/tasks/${id}`, {
+        method: 'DELETE',
+        headers: { Authorization: `Bearer ${token}` }
+      });
+      loadTasks();
+    };
+
+    document.getElementById('logoutBtn').addEventListener('click', async () => {
+      await fetch('/api/auth/logout', { method: 'POST' });
+      localStorage.removeItem('jwtToken');
+      socket.disconnect();
+      window.location.href = '/login';
+    });
+  </script>
+</body>
+</html>

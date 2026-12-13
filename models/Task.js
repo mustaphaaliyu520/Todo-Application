@@ -4,15 +4,27 @@ const taskSchema = new mongoose.Schema(
   {
     title: {
       type: String,
-      required: [true, 'Task title is required'],
+      required: true,
       trim: true
+    },
+    completed: {
+      type: Boolean,
+      default: false
     },
     status: {
       type: String,
-      enum: ['pending', 'completed', 'deleted'],
+      enum: ['pending', 'overdue', 'completed'],
       default: 'pending'
     },
-    userId: {
+    dueDate: {
+      type: Date,
+      required: true
+    },
+    overdueNotified: {
+      type: Boolean,
+      default: false
+    },
+    user: {
       type: mongoose.Schema.Types.ObjectId,
       ref: 'User',
       required: true

@@ -1,70 +1,66 @@
+require('dotenv').config();
+const http = require('http');
 const express = require('express');
-const dotenv = require('dotenv');
 const session = require('express-session');
-const MongoStore = require('connect-mongo');
-const connectDB = require('./config/db');
-const logger = require('./config/logger');
-const { notFound, errorHandler } = require('./middleware/errorMiddleware');
+const connectMongoModule = require('connect-mongo');
+const MongoStore = connectMongoModule.MongoStore || connectMongoModule.default || connectMongoModule;
+const cron = require('node-cron');
+const path = require('path');
 
-dotenv.config();
+const connectDB = require('./config/db');
+const authRoutes = require('./routes/authRoutes');
+const taskRoutes = require('./routes/taskRoutes');
+const { protect } = require('./middleware/authMiddleware');
+const { initSocket, evaluateOverdueTasks } = require('./services/notificationService');
 
 const app = express();
-
-// View Engine Setup
-app.set('view engine', 'ejs');
-
-// Middleware
-app.use(express.json());
-app.use(express.urlencoded({ extended: true }));
-app.use(express.static('public'));
-
-// Ignore favicon requests to stop unnecessary 404 logs
-app.get('/favicon.ico', (req, res) => res.status(204).end());
-
-// Resolve MongoStore constructor
-const MongoStoreSession = MongoStore.default || MongoStore;
-
-// Session Configuration
-const sessionConfig = {
-  secret: process.env.SESSION_SECRET || 'secretkey',
-  resave: false,
-  saveUninitialized: false,
-  cookie: { maxAge: 1000 * 60 * 60 * 24 }
-};
-
-if (process.env.NODE_ENV !== 'test') {
-  sessionConfig.store = MongoStoreSession.create({
-    mongoUrl: process.env.MONGO_URI,
-    collectionName: 'sessions'
-  });
-}
-
-app.use(session(sessionConfig));
-
-// Routes
-app.use('/', require('./routes/authRoutes'));
-app.use('/tasks', require('./routes/taskRoutes'));
-
-// Default redirect
-app.get('/', (req, res) => res.redirect('/tasks'));
-
-// Error Handling Middleware
-app.use(notFound);
-app.use(errorHandler);
-
 const PORT = process.env.PORT || 3000;
 
+app.set('view engine', 'ejs');
+app.set('views', path.join(__dirname, 'views'));
+
+app.use(express.json());
+app.use(express.urlencoded({ extended: true }));
+app.use(express.static(path.join(__dirname, 'public')));
+
+app.use(
+  session({
+    secret: process.env.SESSION_SECRET,
+    resave: false,
+    saveUninitialized: false,
+    store: MongoStore.create({ mongoUrl: process.env.MONGO_URI })
+  })
+);
+
+// Page Routes
+app.get('/login', (req, res) => res.render('login'));
+app.get('/register', (req, res) => res.render('register'));
+app.get('/', protect, (req, res) => {
+  res.render('dashboard', { token: req.session?.jwtToken || '' });
+});
+
+// API Routes
+app.use('/api/auth', authRoutes);
+app.use('/api/tasks', taskRoutes);
+
 const startServer = async () => {
-  if (process.env.NODE_ENV !== 'test') {
-    // Wait for DB connection first
-    await connectDB();
-    
-    app.listen(PORT, () => {
-      logger.info(`Server running in ${process.env.NODE_ENV || 'development'} mode on port ${PORT}`);
-    });
-  }
+  await connectDB();
+
+  const httpServer = http.createServer(app);
+  initSocket(httpServer);
+
+  // Run overdue evaluation every minute for all users (handles offline users + email alerts)
+  cron.schedule('* * * * *', async () => {
+    try {
+      await evaluateOverdueTasks();
+    } catch (err) {
+      console.error('Cron overdue evaluation error:', err.message);
+    }
+  });
+
+  httpServer.listen(PORT, () => {
+    console.log(`Server running in ${process.env.NODE_ENV || 'development'} mode on port ${PORT}`);
+  });
 };
 
 startServer();
-
-module.exports = app;

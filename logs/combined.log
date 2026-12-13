@@ -11,3 +11,6 @@
 {"level":"info","message":"Server running in development mode on port 3000","service":"todo-app","timestamp":"2026-09-19 15:01:27"}
 {"level":"info","message":"Server running in development mode on port 3000","service":"todo-app","timestamp":"2026-09-19 15:01:56"}
 {"level":"info","message":"New user registered: admin","service":"todo-app","timestamp":"2026-09-19 15:02:06"}
+{"level":"info","message":"Server running in development mode on port 3000","service":"todo-app","timestamp":"2026-09-19 15:12:00"}
+{"level":"info","message":"Task created by admin: 6aae983f11d68f5ea36308b0","service":"todo-app","timestamp":"2026-09-19 15:12:16"}
+{"level":"info","message":"Task 6aae983f11d68f5ea36308b0 status updated to 'completed' by admin","service":"todo-app","timestamp":"2026-09-19 15:12:34"}
