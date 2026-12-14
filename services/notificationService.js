@@ -61,6 +61,7 @@ const evaluateOverdueTasks = async (userId = null) => {
     const ownerId = task.user?._id || task.user;
 
     // Emit real-time WebSocket event only to the task owner
+    console.log(`Emitting task:overdue for task ${task._id} to user ${ownerId}`);
     emitToUser(ownerId, 'task:overdue', {
       taskId: task._id,
       title: task.title,

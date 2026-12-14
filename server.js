@@ -52,6 +52,7 @@ const startServer = async () => {
   // Run overdue evaluation every minute for all users (handles offline users + email alerts)
   cron.schedule('* * * * *', async () => {
     try {
+      console.log('Running scheduled overdue task evaluation');
       await evaluateOverdueTasks();
     } catch (err) {
       console.error('Cron overdue evaluation error:', err.message);

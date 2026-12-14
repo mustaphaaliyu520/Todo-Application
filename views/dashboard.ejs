@@ -84,9 +84,13 @@
     });
 
     socket.on('task:overdue', (data) => {
+      console.log('task:overdue received:', data);
       showNotice(`Overdue Alert: "${data.title}" is now overdue!`);
       loadTasks();
     });
+
+    // Refresh task status periodically in case a WebSocket event is missed.
+    setInterval(loadTasks, 30000);
 
     socket.on('task:completed', (data) => {
       showNotice(`Completed: "${data.title}" marked as completed.`);
