@@ -7,6 +7,12 @@ const sendOverdueEmail = async ({ to, username, task }) => {
   const senderEmail = process.env.EMAIL_USER;
 
   if (!to || !apiKey || !senderEmail) {
+    const missing = [
+      !to && 'to',
+      !apiKey && 'BREVO_API_KEY',
+      !senderEmail && 'EMAIL_USER'
+    ].filter(Boolean);
+    console.warn(`Skipping overdue email; missing required value(s): ${missing.join(', ')}`);
     return;
   }
 
@@ -43,6 +49,8 @@ const sendOverdueEmail = async ({ to, username, task }) => {
       },
       body: JSON.stringify(payload)
     });
+
+    console.log(`Brevo overdue email response status: ${response.status}`);
 
     if (!response.ok) {
       const errorBody = await response.text();

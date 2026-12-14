@@ -70,14 +70,19 @@ const evaluateOverdueTasks = async (userId = null) => {
     });
 
     // Send email alert once per overdue task
-    if (!task.overdueNotified && task.user?.email) {
-      await sendOverdueEmail({
-        to: task.user.email,
-        username: task.user.username,
-        task
-      });
-      task.overdueNotified = true;
-      await task.save();
+    if (!task.overdueNotified) {
+      if (typeof task.user?.email === 'string' && task.user.email.trim()) {
+        console.log(`Calling sendOverdueEmail for task ${task._id} with recipient email string`);
+        await sendOverdueEmail({
+          to: task.user.email,
+          username: task.user.username,
+          task
+        });
+        task.overdueNotified = true;
+        await task.save();
+      } else {
+        console.warn(`Skipping overdue email for task ${task._id}; populated task owner has no recipient email`);
+      }
     }
   }
 
